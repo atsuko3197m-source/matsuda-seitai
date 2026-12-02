@@ -273,6 +273,24 @@ section{padding:80px 5%}
 .hv-sub{font-size:11px;color:rgba(255,255,255,0.75);letter-spacing:0.1em;margin-top:4px}
 .hv-pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .hv-pill{background:rgba(255,255,255,0.15);border-radius:100px;padding:4px 12px;font-size:11px;color:var(--white);letter-spacing:0.06em}
+/* HOLIDAY CALENDAR */
+.hcal{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);border-radius:14px;padding:20px 20px 16px;margin-top:24px;color:var(--white)}
+.hcal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.hcal-title{font-size:10px;letter-spacing:0.2em;color:rgba(255,255,255,0.6)}
+.hcal-month{font-family:'Noto Serif JP',serif;font-size:20px;font-weight:500;letter-spacing:0.05em}
+.hcal-nav{display:flex;gap:6px}
+.hcal-btn{width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.3);background:transparent;color:#fff;font-size:14px;cursor:pointer;line-height:1}
+.hcal-btn:disabled{opacity:0.25;cursor:default}
+.hcal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.hcal-dow{font-size:11px;color:rgba(255,255,255,0.6);padding:4px 0}
+.hcal-dow.sun{color:#f2b8b0}.hcal-dow.sat{color:#b8d4f2}
+.hcal-day{font-size:13px;padding:7px 0;border-radius:8px;color:rgba(255,255,255,0.92)}
+.hcal-day.past{color:rgba(255,255,255,0.3)}
+.hcal-day.today{outline:1px solid rgba(255,255,255,0.7)}
+.hcal-day.off{background:var(--gold);color:#fff;font-weight:600}
+.hcal-day.off.past{background:rgba(200,160,80,0.35);color:rgba(255,255,255,0.5)}
+.hcal-legend{display:flex;align-items:center;gap:6px;margin-top:12px;font-size:11px;color:rgba(255,255,255,0.75)}
+.hcal-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--gold)}
 /* CTA */
 .cta{background:var(--text);text-align:center;padding:100px 5%}
 .cta-en{font-size:10px;letter-spacing:0.4em;color:rgba(255,255,255,0.3);margin-bottom:16px}
@@ -640,6 +658,70 @@ setInterval(function(){changeSlide(1);},4000);
         <iframe src="https://maps.google.co.jp/maps?q=富山県高岡市六家340-2&output=embed&hl=ja&z=16&t=m" width="100%" height="300" style="border:0;display:block" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
       </div>
       <div style="margin-top:10px;font-size:12px;color:rgba(255,255,255,0.85)">📍 富山県高岡市六家340-2　駐車場あり</div>
+      <div class="hcal" id="holiday-calendar">
+        <div class="hcal-head">
+          <div>
+            <div class="hcal-title">CALENDAR</div>
+            <div class="hcal-month" id="hcal-month"></div>
+          </div>
+          <div class="hcal-nav">
+            <button class="hcal-btn" id="hcal-prev" aria-label="前の月">‹</button>
+            <button class="hcal-btn" id="hcal-next" aria-label="次の月">›</button>
+          </div>
+        </div>
+        <div class="hcal-grid" id="hcal-grid"></div>
+        <div class="hcal-legend"><i></i>お休み　／　それ以外の日は 9:00〜19:00 営業</div>
+      </div>
+      <script>
+      (function(){
+        // ==============================
+        // お休みの日: "年-月-日" の形で追加するだけでOK
+        // 例) "2026-12-31",
+        // ==============================
+        var HOLIDAYS = [
+        ];
+        // ==============================
+        var MONTHS_AHEAD = 2; // 今月から何か月先まで見られるか
+        var off = {};
+        HOLIDAYS.forEach(function(d){
+          var p = d.split("-");
+          off[+p[0] + "-" + +p[1] + "-" + +p[2]] = true;
+        });
+        var now = new Date();
+        var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        var offset = 0;
+        var grid = document.getElementById("hcal-grid");
+        var label = document.getElementById("hcal-month");
+        var prev = document.getElementById("hcal-prev");
+        var next = document.getElementById("hcal-next");
+        function render(){
+          var first = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+          var y = first.getFullYear(), m = first.getMonth();
+          var days = new Date(y, m + 1, 0).getDate();
+          label.textContent = y + "年 " + (m + 1) + "月";
+          var html = "";
+          ["日","月","火","水","木","金","土"].forEach(function(w, i){
+            html += '<div class="hcal-dow' + (i === 0 ? " sun" : i === 6 ? " sat" : "") + '">' + w + "</div>";
+          });
+          for (var i = 0; i < first.getDay(); i++) html += "<div></div>";
+          for (var d = 1; d <= days; d++) {
+            var dt = new Date(y, m, d);
+            var cls = "hcal-day";
+            var isOff = off[y + "-" + (m + 1) + "-" + d];
+            if (isOff) cls += " off";
+            if (dt < today) cls += " past";
+            if (dt.getTime() === today.getTime()) cls += " today";
+            html += '<div class="' + cls + '"' + (isOff ? ' title="お休み"' : "") + ">" + d + "</div>";
+          }
+          grid.innerHTML = html;
+          prev.disabled = offset <= 0;
+          next.disabled = offset >= MONTHS_AHEAD;
+        }
+        prev.onclick = function(){ if (offset > 0) { offset--; render(); } };
+        next.onclick = function(){ if (offset < MONTHS_AHEAD) { offset++; render(); } };
+        render();
+      })();
+      </script>
     </div>
   </div>
 </section>
